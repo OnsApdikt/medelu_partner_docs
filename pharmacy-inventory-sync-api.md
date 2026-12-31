@@ -42,8 +42,8 @@ JSON object :
   "pharmacy_code": "811111-11",
   "timestamptz": "2026-06-26T14:30:00Z",
   "products": [
-    {"cefip": "0144099", "price": 9.99, "stock": 6, "tva": 3.00},
-    {"cefip": "0104906", "price": 12.45, "stock": 56, "tva": 17.00}
+    {"cefip": "0144099", "price": 9.99, "stock": 6, "tva": 3.00, "signe": "P"},
+    {"cefip": "0104906", "price": 12.45, "stock": 56, "tva": 17.00, "signe": "RR"}
   ]
 }
 ```
@@ -57,6 +57,17 @@ JSON object :
 | `products[].price` | number | Prix actuel |
 | `products[].stock` | integer | Quantité en stock (nombre entier) |
 | `products[].tva` | number | Taux de TVA |
+| `products[].signe` | string | Obligatoire. Signe Logipharm du produit. Valeurs acceptées : `RR`, `R`, `D`, `S`, `P`. Toute autre valeur est rejetée. |
+
+Valeurs `signe` connues (Logipharm) :
+
+| Code | Libellé |
+|------|---------|
+| `RR` | Ordon. non renouv. |
+| `R` | Ordon. renouv. |
+| `D` | Pharmacie et Droguerie |
+| `S` | Stupéfiant |
+| `P` | Vente libre |
 
 ---
 
@@ -163,7 +174,8 @@ Example `400` with product validation errors :
   "success": false,
   "message": "Invalid product payload",
   "errors": [
-    "products[0].stock must be a valid whole number"
+    "products[0].stock must be a valid whole number",
+    "products[1].signe is required and must be a string"
   ]
 }
 ```
@@ -189,7 +201,7 @@ SECRET='YOUR_HMAC_SECRET'
 INVENTORY_SYSTEM='YOUR_INVENTORY_SYSTEM_NAME'
 TIMESTAMP=$(date +%s)
 TIMESTAMPTZ=$(date -u -r "$TIMESTAMP" '+%Y-%m-%dT%H:%M:%SZ')
-BODY=$(printf '{"pharmacy_code":"811111-11","timestamptz":"%s","products":[{"cefip":"0144099","price":9.99,"stock":6,"tva":3.00},{"cefip":"0104906","price":12.45,"stock":56,"tva":17.00}]}' "$TIMESTAMPTZ")
+BODY=$(printf '{"pharmacy_code":"811111-11","timestamptz":"%s","products":[{"cefip":"0144099","price":9.99,"stock":6,"tva":3.00,"signe":"P"},{"cefip":"0104906","price":12.45,"stock":56,"tva":17.00,"signe":"RR"}]}' "$TIMESTAMPTZ")
 HMAC_SIGNATURE=$(printf '%s.%s' "$TIMESTAMP" "$BODY" | openssl dgst -sha256 -hmac "$SECRET" | awk '{print $2}')
 
 curl -i --request POST 'https://buwduscjszvjhotjrydd.supabase.co/functions/v1/pharmacy-inventory-sync' \
@@ -227,8 +239,8 @@ async function syncInventory() {
     pharmacy_code: "811111-11",
     timestamptz,
     products: [
-      { cefip: "0144099", price: 9.99, stock: 6, tva: 3.0 },
-      { cefip: "0104906", price: 12.45, stock: 56, tva: 17.0 },
+      { cefip: "0144099", price: 9.99, stock: 6, tva: 3.0, signe: "P" },
+      { cefip: "0104906", price: 12.45, stock: 56, tva: 17.0, signe: "RR" },
     ],
   };
 
